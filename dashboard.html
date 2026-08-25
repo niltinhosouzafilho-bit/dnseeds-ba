@@ -148,7 +148,7 @@ table.dtab tr.finalrow.negrow td{background:#faecea;color:#a03a30}
         <div class="grid lg:grid-cols-5 gap-6">
             <div class="bg-white rounded-2xl border border-gray-200 p-6 card-hover lg:col-span-3 fade-in">
                 <h2 class="text-base font-bold text-gray-800">Resultado da opera&ccedil;&atilde;o</h2>
-                <p class="text-xs text-gray-400 mt-0.5 mb-4">Venda, compra, comiss&otilde;es reais, log&iacute;stica de R$ 200 por bag e custo operacional de R$ 300 mil/m&ecirc;s at&eacute; jul/2027.</p>
+                <p class="text-xs text-gray-400 mt-0.5 mb-4">Venda, compra, comiss&otilde;es reais, log&iacute;stica de R$ 200 por bag de soja e custo operacional de R$ 300 mil/m&ecirc;s de hoje at&eacute; jul/2027.</p>
                 <div class="overflow-x-auto"><table class="dtab num" id="dre-table"></table></div>
             </div>
 
@@ -221,13 +221,11 @@ table.dtab tr.finalrow.negrow td{background:#faecea;color:#a03a30}
         <div class="bg-white rounded-2xl border border-gray-200 border-l-4 border-l-gold-500 p-5 text-[13px] text-gray-500 fade-in">
             <b class="text-gray-700">Metodologia.</b> Fonte: planilha Controle de Pedidos DN Seeds (25/08/2026), abas Soja + Capim, 447 pedidos.
             O custo de compra considera apenas o custo do que foi vendido (cruzamento venda &times; compra pelo c&oacute;digo do produto).
-            Comiss&otilde;es s&atilde;o os valores reais lan&ccedil;ados na planilha. Log&iacute;stica calculada a R$ 200 por big bag vendido:
-            10.102 bags no total (5.900 de soja, 4.200 de capim coloni&atilde;o &ldquo;BB 600 KG&rdquo; e 2 de sorgo) = R$ 2.020.400.
-            Custo operacional fixo de R$ 300 mil/m&ecirc;s &times; 21 meses (nov/2025 a jul/2027, ciclo completo da safra) = R$ 6,3 mi &mdash;
-            o custo do ciclo inteiro &eacute; carregado contra as vendas j&aacute; realizadas; o estoque a vender (R$ 43,5 mi de compras) ainda gera resultado dentro do mesmo per&iacute;odo
+            Comiss&otilde;es s&atilde;o os valores reais lan&ccedil;ados na planilha. Log&iacute;stica calculada a R$ 200 por big bag de soja vendido:
+            5.900 bags (5.766 BB 5M + 134 BB 4M) = R$ 1.180.000. Capim (&ldquo;BB 600 KG&rdquo;), sorgo, sacas (SC) e granel (KG) n&atilde;o entram no c&aacute;lculo.
+            Custo operacional fixo de R$ 300 mil/m&ecirc;s considerado daqui em diante: de hoje (25/08/2026) at&eacute; jul/2027 = 11 meses = R$ 3,3 mi;
+            os meses j&aacute; decorridos do ciclo n&atilde;o entram. O estoque a vender (R$ 43,5 mi de compras) ainda gera resultado dentro do mesmo per&iacute;odo
             (~R$ 6,6 mi de margem adicional se vendido &agrave; margem m&eacute;dia de 13,2%).
-            Aten&ccedil;&atilde;o: os 4.200 &ldquo;BB 600 KG&rdquo; de capim correspondem a apenas R$ 63 mil de venda &mdash; se essa unidade n&atilde;o for big bag de verdade,
-            a log&iacute;stica cai para ~R$ 1,18 mi e o resultado melhora em ~R$ 840 mil. Sacas (SC) e granel (KG) n&atilde;o entram no c&aacute;lculo de bags.
             Impostos, frete de terceiros e demais despesas n&atilde;o entram nesta vis&atilde;o. Estimativa gerencial; n&atilde;o substitui a apura&ccedil;&atilde;o cont&aacute;bil.
         </div>
     </main>
@@ -260,9 +258,10 @@ table.dtab tr.finalrow.negrow td{background:#faecea;color:#a03a30}
         cmv: 56815841.06,               // custo de compra do que foi vendido
         comissoes: 824270.64,           // valores reais da planilha
         logisticaPorBag: 200,
-        volumeBags: 10102,              // total de big bags vendidos (todas as unidades BB da planilha)
+        volumeBags: 5900,               // big bags de SOJA vendidos: 5.766 BB 5M + 134 BB 4M
+                                        // (logistica so de soja; capim "BB 600 KG", sorgo, sacas e granel ficam fora)
         custoOperacionalMes: 300000,    // custo operacional fixo informado (R$/mes)
-        custoOperacionalMeses: 21,      // nov/2025 a jul/2027 (fim do ciclo da safra)
+        custoOperacionalMeses: 11,      // de hoje (25/08/2026) ate jul/2027 — meses restantes do ciclo
         comprasSafra: 100326914.43,     // total comprado na safra
         pedidos: 447,
         porMes: [
@@ -353,7 +352,7 @@ table.dtab tr.finalrow.negrow td{background:#faecea;color:#a03a30}
         ['Compras do vendido', fmtCompact(DADOS.cmv), fmtPct(DADOS.cmv / DADOS.faturamento * 100) + ' das vendas', 'text-gold-700'],
         ['Comissões', fmtCompact(DADOS.comissoes), fmtPct(DADOS.comissoes / DADOS.faturamento * 100) + ' das vendas', 'text-gray-700'],
         logistica != null
-            ? ['Logística', fmtCompact(logistica), 'R$ 200 × ' + DADOS.volumeBags.toLocaleString('pt-BR') + ' bags', 'text-gray-700']
+            ? ['Logística', fmtCompact(logistica), 'R$ 200 × ' + DADOS.volumeBags.toLocaleString('pt-BR') + ' bags de soja', 'text-gray-700']
             : ['Logística', '—', 'R$ 200/bag · aguardando volume', 'text-gray-700'],
         ['Custo operacional', fmtCompact(custoOperacional), 'R$ 300 mil × ' + mesesOperacao + ' meses (até jul/27)', 'text-gray-700'],
         resultadoFinal != null
@@ -379,9 +378,9 @@ table.dtab tr.finalrow.negrow td{background:#faecea;color:#a03a30}
         ['(=) Resultado venda − compra', resultadoVC, resultadoVC / DADOS.faturamento, 'sub'],
         ['(−) Comissões de vendedores', -DADOS.comissoes, -DADOS.comissoes / DADOS.faturamento, ''],
         logistica != null
-            ? ['(−) Logística (R$ 200 × ' + DADOS.volumeBags.toLocaleString('pt-BR') + ' bags)', -logistica, -logistica / DADOS.faturamento, '']
+            ? ['(−) Logística (R$ 200 × ' + DADOS.volumeBags.toLocaleString('pt-BR') + ' bags de soja)', -logistica, -logistica / DADOS.faturamento, '']
             : ['(−) Logística (R$ 200/bag)', null, null, ''],
-        ['(−) Custo operacional (R$ 300 mil × ' + mesesOperacao + ' meses, nov/25 a jul/27)', -custoOperacional, -custoOperacional / DADOS.faturamento, ''],
+        ['(−) Custo operacional (R$ 300 mil × ' + mesesOperacao + ' meses, hoje a jul/27)', -custoOperacional, -custoOperacional / DADOS.faturamento, ''],
         logistica != null
             ? ['(=) Resultado final', resultadoFinal, resultadoFinal / DADOS.faturamento, 'finalrow']
             : ['(=) Resultado antes da logística', resultadoSemLog, resultadoSemLog / DADOS.faturamento, 'finalrow']
