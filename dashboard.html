@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Dashboard de Resultados | DN Seeds</title>
+    <link rel="icon" type="image/svg+xml" href="logo.svg">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: {
+                dn: {50:'#eefbf4',100:'#d5f5e5',200:'#aeeacf',300:'#79d9b1',400:'#42c18e',500:'#24a673',600:'#17875b',700:'#116c4a',800:'#0e573d',900:'#0b4833',950:'#06291d'},
+                gold: {50:'#fefbe8',100:'#fef4c3',200:'#fee98a',300:'#fdd748',400:'#f5c418',500:'#d4a80e',600:'#b3860a',700:'#8d6308',800:'#754f0e',900:'#634112',950:'#3a2109'}
+            }}}
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *{font-family:'Plus Jakarta Sans',sans-serif;margin:0;box-sizing:border-box}
+        html{scroll-behavior:smooth}
+
+        .hero-bg{background:linear-gradient(-45deg,#041f15,#0b4833,#06291d,#0e573d,#0a3826);background-size:400% 400%;animation:gradientShift 12s ease infinite}
+        @keyframes gradientShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+        .grain::before{content:'';position:absolute;inset:0;opacity:.04;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");pointer-events:none;z-index:1}
+        .grid-pattern{background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:60px 60px}
+        /* grid-pattern sobrescreveria o gradiente do hero-bg (mesma especificidade, regra posterior); esta regra recompoe as camadas */
+        .hero-bg.grid-pattern{background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(-45deg,#041f15,#0b4833,#06291d,#0e573d,#0a3826);background-size:60px 60px,60px 60px,400% 400%;background-position:0 0,0 0,0% 50%}
+        .text-gradient{background:linear-gradient(135deg,#f5c418,#fdd748,#d4a80e);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        .card-hover{transition:all .3s cubic-bezier(.4,0,.2,1)}
+        .card-hover:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.08)}
+        .fade-in{opacity:0;transform:translateY(10px);animation:fadeIn .4s ease forwards}
+        @keyframes fadeIn{to{opacity:1;transform:translateY(0)}}
+
+        /* ---- viz: cores por papel (venda = verde, compra = dourado) ---- */
+        .viz{
+            --surface:#ffffff;
+            --serie-venda:#17875b;      /* dn-600  */
+            --serie-compra:#b3860a;     /* gold-600 */
+            --ink:#1f2937; --ink-2:#6b7280; --ink-mut:#9ca3af;
+            --grid:#eceef0; --baseline:#d5d8dc;
+        }
+        .num{font-variant-numeric:tabular-nums}
+
+        /* barras horizontais */
+        .bar-row{display:grid;grid-template-columns:minmax(90px,34%) 1fr auto;align-items:center;gap:10px;padding:3px 0;border-radius:6px;outline:none}
+        .bar-row:hover .bar-fill,.bar-row:focus-visible .bar-fill{filter:brightness(1.12)}
+        .bar-row:focus-visible{box-shadow:0 0 0 2px #24a673}
+        .bar-label{font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .bar-track{position:relative;height:16px;border-left:1px solid var(--baseline)}
+        .bar-fill{position:absolute;left:0;top:1px;height:14px;border-radius:0 4px 4px 0;min-width:2px}
+        .bar-value{font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap}
+
+        /* colunas (mensal) */
+        .col-chart{position:relative}
+        .col-grid-line{position:absolute;left:0;right:0;border-top:1px solid var(--grid)}
+        .col-grid-line.zero{border-top:1px solid var(--baseline)}
+        .col-tick{position:absolute;right:100%;margin-right:8px;transform:translateY(-50%);font-size:11px;color:var(--ink-mut);white-space:nowrap}
+        .col-band{display:flex;align-items:flex-end;justify-content:center;position:relative;flex:1;height:100%;outline:none}
+        .col-band:hover .col-fill,.col-band:focus-visible .col-fill{filter:brightness(1.12)}
+        .col-band:focus-visible{box-shadow:0 0 0 2px #24a673;border-radius:4px}
+        .col-fill{width:100%;max-width:22px;border-radius:4px 4px 0 0;background:var(--serie-venda)}
+        .col-peak{position:absolute;bottom:100%;margin-bottom:4px;font-size:11px;font-weight:700;color:var(--ink);white-space:nowrap;left:50%;transform:translateX(-50%)}
+        .col-x{font-size:11px;color:var(--ink-mut);text-align:center;flex:1}
+
+        /* barra empilhada (compras da safra) */
+        .stack{display:flex;height:34px;gap:2px;background:var(--surface)}
+        .stack-seg{display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;outline:none}
+        .stack-seg:first-child{border-radius:6px 0 0 6px}
+        .stack-seg:last-child{border-radius:0 6px 6px 0}
+        .stack-seg:hover,.stack-seg:focus-visible{filter:brightness(1.1)}
+
+        .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink-2)}
+        .legend .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+        /* tooltip */
+        #viz-tip{position:fixed;z-index:60;pointer-events:none;background:#0e1b14;color:#fff;border-radius:10px;padding:9px 12px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .12s;max-width:260px}
+        #viz-tip .t-name{color:rgba(255,255,255,.65);margin-bottom:2px}
+        #viz-tip .t-val{font-size:14px;font-weight:700}
+        #viz-tip .t-sub{color:rgba(255,255,255,.55);margin-top:2px}
+
+        /* tabelas */
+        table.dtab{width:100%;border-collapse:collapse;font-size:13px}
+        table.dtab th{text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af;padding:8px 12px;border-bottom:1px solid #e5e7eb}
+        table.dtab th:not(:first-child){text-align:right}
+        table.dtab td{padding:8px 12px;border-bottom:1px solid #f3f4f6}
+        table.dtab td.r{text-align:right}
+        table.dtab tr:last-child td{border-bottom:none}
+        table.dtab tr.sub td{font-weight:700;background:#f6faf7}
+        table.dtab tr.finalrow td{font-weight:800;background:#e7f3ec;color:#0e573d}
+table.dtab tr.finalrow.negrow td{background:#faecea;color:#a03a30}
+        details.tbl summary{cursor:pointer;font-size:12px;font-weight:600;color:#6b7280;margin-top:10px}
+        nav.scrolled{background:rgba(4,18,11,.95)!important}
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <!-- Nav -->
+    <nav class="bg-[#04120b]/80 backdrop-blur-2xl sticky top-0 z-50 border-b border-white/[.04]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-[72px]">
+                <a href="index.html" class="flex items-center gap-3 group">
+                    <img src="logo.svg" alt="DN Seeds" class="w-10 h-10 rounded-full ring-2 ring-white/10 group-hover:ring-gold-500/30 transition-all">
+                    <div class="leading-tight"><span class="text-lg font-bold text-white block">DN Seeds</span><span class="text-[10px] font-medium text-gold-500 uppercase tracking-widest">Dashboard Gerencial</span></div>
+                </a>
+                <div class="hidden md:flex items-center gap-6">
+                    <a href="index.html" class="text-sm font-medium text-white/50 hover:text-white transition">Inicio</a>
+                    <a href="portfolio.html" class="text-sm font-medium text-white/50 hover:text-white transition">Portfolio</a>
+                    <a href="painel.html" class="text-sm font-medium text-white/50 hover:text-white transition">Painel</a>
+                    <a href="contato.html" class="text-sm font-medium text-white/50 hover:text-white transition">Contato</a>
+                    <button onclick="handleLogout()" class="text-sm font-medium text-red-400/80 hover:text-red-300 transition">Sair</button>
+                </div>
+                <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="md:hidden p-2 rounded-lg hover:bg-white/[.06] text-white/70">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+            </div>
+        </div>
+        <div id="mobile-menu" class="hidden md:hidden border-t border-white/[.06] bg-[#04120b]/95 backdrop-blur-xl">
+            <a href="index.html" class="block px-6 py-3 text-sm text-white/60">Inicio</a>
+            <a href="portfolio.html" class="block px-6 py-3 text-sm text-white/60">Portfolio</a>
+            <a href="painel.html" class="block px-6 py-3 text-sm text-white/60">Painel</a>
+            <a href="contato.html" class="block px-6 py-3 text-sm text-white/60">Contato</a>
+            <button onclick="handleLogout()" class="block w-full text-left px-6 py-3 text-sm text-red-400 font-medium">Sair da Conta</button>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <section class="hero-bg grain grid-pattern relative overflow-hidden pt-12 pb-20 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto relative z-10">
+            <div class="inline-flex items-center gap-2.5 bg-white/[.07] border border-white/[.12] rounded-full px-5 py-2 mb-4 backdrop-blur-md">
+                <span class="w-2 h-2 bg-gold-400 rounded-full animate-pulse"></span>
+                <span class="text-gold-300 text-xs font-bold uppercase tracking-[.15em]">Safra 2025/26 &middot; Resultados</span>
+            </div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-white">Dashboard de <span class="text-gradient">Resultados</span></h1>
+            <p class="text-white/40 text-sm mt-2">Venda &times; compra &middot; 447 pedidos &middot; nov/2025 a ago/2026 &middot; fonte: Controle de Pedidos (25/08/2026)</p>
+        </div>
+    </section>
+
+    <!-- KPIs -->
+    <section class="px-4 sm:px-6 lg:px-8 -mt-6 relative z-10">
+        <div class="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4" id="kpi-row"></div>
+    </section>
+
+    <main class="viz max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+        <!-- DRE venda x compra -->
+        <div class="grid lg:grid-cols-5 gap-6">
+            <div class="bg-white rounded-2xl border border-gray-200 p-6 card-hover lg:col-span-3 fade-in">
+                <h2 class="text-base font-bold text-gray-800">Resultado da opera&ccedil;&atilde;o</h2>
+                <p class="text-xs text-gray-400 mt-0.5 mb-4">Venda, compra, comiss&otilde;es reais, log&iacute;stica de R$ 200 por bag de soja e custo operacional de R$ 300 mil/m&ecirc;s de hoje at&eacute; jul/2027.</p>
+                <div class="overflow-x-auto"><table class="dtab num" id="dre-table"></table></div>
+            </div>
+
+            <!-- Compras da safra -->
+            <div class="bg-white rounded-2xl border border-gray-200 p-6 card-hover lg:col-span-2 fade-in">
+                <h2 class="text-base font-bold text-gray-800">Compras da safra</h2>
+                <p class="text-xs text-gray-400 mt-0.5 mb-4">Do total comprado, quanto j&aacute; virou venda.</p>
+                <p class="text-3xl font-extrabold text-gray-800" id="compras-total"></p>
+                <p class="text-xs text-gray-400 mb-5">total comprado na safra</p>
+                <div class="stack" id="stack-compras"></div>
+                <div class="legend mt-3" id="stack-legend"></div>
+                <div class="mt-5 pt-4 border-t border-gray-100 grid grid-cols-2 gap-3 text-sm">
+                    <div><p class="text-xs text-gray-400">J&aacute; vendido (custo)</p><p class="font-bold text-dn-700" id="compras-vendido"></p></div>
+                    <div><p class="text-xs text-gray-400">Em estoque / a vender</p><p class="font-bold text-gold-700" id="compras-estoque"></p></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Faturamento por mes -->
+        <div class="bg-white rounded-2xl border border-gray-200 p-6 card-hover fade-in">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                    <h2 class="text-base font-bold text-gray-800">Faturamento por m&ecirc;s</h2>
+                    <p class="text-xs text-gray-400 mt-0.5">Vendas brutas, nov/2025 a ago/2026.</p>
+                </div>
+            </div>
+            <div class="mt-6 overflow-x-auto">
+                <div class="pl-14 pr-2" style="min-width:580px">
+                    <div class="col-chart" id="chart-mes" style="height:220px"></div>
+                    <div class="flex mt-2" id="chart-mes-x"></div>
+                </div>
+            </div>
+            <details class="tbl"><summary>Ver tabela</summary>
+                <div class="overflow-x-auto mt-2"><table class="dtab num" id="tbl-mes"></table></div>
+            </details>
+        </div>
+
+        <!-- Venda x compra por cultura -->
+        <div class="bg-white rounded-2xl border border-gray-200 p-6 card-hover fade-in">
+            <h2 class="text-base font-bold text-gray-800">Venda &times; compra por cultura</h2>
+            <p class="text-xs text-gray-400 mt-0.5 mb-4">Receita casada com o pre&ccedil;o de compra do mesmo produto (~99% da receita total).</p>
+            <div class="overflow-x-auto"><table class="dtab num" id="tbl-cultura"></table></div>
+        </div>
+
+        <!-- Grids de barras -->
+        <div class="grid md:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-gray-200 p-6 card-hover fade-in">
+                <h2 class="text-base font-bold text-gray-800">Top clientes</h2>
+                <p class="text-xs text-gray-400 mt-0.5 mb-4">Vendas por cliente (12 maiores).</p>
+                <div id="chart-clientes"></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-gray-200 p-6 card-hover fade-in">
+                <h2 class="text-base font-bold text-gray-800">Vendas por vendedor</h2>
+                <p class="text-xs text-gray-400 mt-0.5 mb-4">10 maiores; demais agrupados em &ldquo;Outros&rdquo;.</p>
+                <div id="chart-vendedores"></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-gray-200 p-6 card-hover fade-in">
+                <h2 class="text-base font-bold text-gray-800">Vendas por estado</h2>
+                <p class="text-xs text-gray-400 mt-0.5 mb-4">Faturamento por UF do cliente.</p>
+                <div id="chart-uf"></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-gray-200 p-6 card-hover fade-in">
+                <h2 class="text-base font-bold text-gray-800">Compras por fornecedor</h2>
+                <p class="text-xs text-gray-400 mt-0.5 mb-4">10 maiores fornecedores da safra (lado da compra).</p>
+                <div id="chart-fornecedores"></div>
+            </div>
+        </div>
+
+        <!-- Nota metodologica -->
+        <div class="bg-white rounded-2xl border border-gray-200 border-l-4 border-l-gold-500 p-5 text-[13px] text-gray-500 fade-in">
+            <b class="text-gray-700">Metodologia.</b> Fonte: planilha Controle de Pedidos DN Seeds (25/08/2026), abas Soja + Capim, 447 pedidos.
+            O custo de compra considera apenas o custo do que foi vendido (cruzamento venda &times; compra pelo c&oacute;digo do produto).
+            Comiss&otilde;es s&atilde;o os valores reais lan&ccedil;ados na planilha. Log&iacute;stica calculada a R$ 200 por big bag de soja vendido:
+            5.900 bags (5.766 BB 5M + 134 BB 4M) = R$ 1.180.000. Capim (&ldquo;BB 600 KG&rdquo;), sorgo, sacas (SC) e granel (KG) n&atilde;o entram no c&aacute;lculo.
+            Custo operacional fixo de R$ 300 mil/m&ecirc;s considerado daqui em diante: de hoje (25/08/2026) at&eacute; jul/2027 = 11 meses = R$ 3,3 mi;
+            os meses j&aacute; decorridos do ciclo n&atilde;o entram. O estoque a vender (R$ 43,5 mi de compras) ainda gera resultado dentro do mesmo per&iacute;odo
+            (~R$ 6,6 mi de margem adicional se vendido &agrave; margem m&eacute;dia de 13,2%).
+            Impostos, frete de terceiros e demais despesas n&atilde;o entram nesta vis&atilde;o. Estimativa gerencial; n&atilde;o substitui a apura&ccedil;&atilde;o cont&aacute;bil.
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/[.04] py-6 px-4 mt-4" style="background:#030e07">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <img src="logo.svg" alt="DN Seeds" class="w-8 h-8 rounded-full ring-2 ring-white/10">
+                <span class="text-sm text-white/40 font-medium">DN Seeds</span>
+                <span class="text-xs text-white/30">&middot; Dashboard Gerencial &middot; Safra 25/26</span>
+            </div>
+            <p class="text-xs text-white/20">&copy; 2026 DN Seeds. Uso interno.</p>
+        </div>
+    </footer>
+
+    <div id="viz-tip" role="status" aria-live="polite"></div>
+
+    <script>
+        // Acesso restrito: mesmo gate do painel
+        const session = JSON.parse(localStorage.getItem('dn_session') || 'null');
+        if (!session) { window.location.href = 'login.html'; }
+        function handleLogout(){ localStorage.removeItem('dn_session'); window.location.href = 'login.html'; }
+    </script>
+
+    <script>
+    // ================= DADOS (Controle de Pedidos DN Seeds, 25/08/2026) =================
+    const DADOS = {
+        faturamento: 65491820.05,
+        cmv: 56815841.06,               // custo de compra do que foi vendido
+        comissoes: 824270.64,           // valores reais da planilha
+        logisticaPorBag: 200,
+        volumeBags: 5900,               // big bags de SOJA vendidos: 5.766 BB 5M + 134 BB 4M
+                                        // (logistica so de soja; capim "BB 600 KG", sorgo, sacas e granel ficam fora)
+        custoOperacionalMes: 300000,    // custo operacional fixo informado (R$/mes)
+        custoOperacionalMeses: 11,      // de hoje (25/08/2026) ate jul/2027 — meses restantes do ciclo
+        comprasSafra: 100326914.43,     // total comprado na safra
+        pedidos: 447,
+        porMes: [
+            ['nov/25', 17000.00], ['dez/25', 138000.00], ['jan/26', 933300.00],
+            ['fev/26', 1760846.30], ['mar/26', 8796166.16], ['abr/26', 16875526.44],
+            ['mai/26', 14585064.37], ['jun/26', 6708526.00], ['jul/26', 13099512.00],
+            ['ago/26', 2577878.78]
+        ],
+        // cultura: [venda casada, custo de compra do vendido]
+        porCultura: [
+            ['Soja',       61656512.39, 53501387.08],
+            ['Sorgo',       1614553.66,  1533216.51],
+            ['Brachiaria',   559754.00,   493264.78],
+            ['Mix',          548500.00,   404500.00],
+            ['Milho',        267000.00,   158700.00],
+            ['Brizanta',      85820.00,    67500.00]
+        ],
+        clientes: [
+            ['ANDRE B. TOLEDO DE ALBUQUERQUE', 4377909.50], ['CARLOS ANTONIO CASALI', 4221310.00],
+            ['IVANOR JOSE GUERRA', 4103934.00], ['ULISSES VIEIRA COUTINHO DOS SANTOS', 3403400.00],
+            ['JOAO TOLEDO DE ALBUQUERQUE', 3014580.00], ['GILSON OSMAR DENARDIN', 2798910.00],
+            ['LAVROBRAS (LEM)', 2081294.75], ['MAURO FERNANDO SCHAEDLER', 2029650.00],
+            ['GILMAR DALBERTO IZOLAN', 1486900.00], ['LAVROBRAS (ROSARIO)', 1285537.20],
+            ['JOAO TOLEDO DE ALBUQUERQUE (2)', 1216250.00], ['ELOI PILLATI', 1064982.00]
+        ],
+        vendedores: [
+            ['DURVAL', 21704546.74], ['ADILSON', 7127140.00], ['FABIO', 6807728.00],
+            ['LUIS FELIPE', 6515660.00], ['SAMARA', 5663417.00], ['FERNANDO LAVROBRAS', 3366831.95],
+            ['EMERSON DOBLER', 2899500.00], ['LUIS FERNANDO', 2761824.36], ['LOURIVAL', 2680890.00],
+            ['RENAN', 1051660.00]
+        ],
+        vendedoresOutrosQtd: 19,
+        porUF: [
+            ['BA', 51870029.39], ['Sem UF', 3835307.66], ['MA', 3608900.00],
+            ['PI', 3047583.00], ['MT', 2899500.00], ['GO', 220000.00], ['TO', 10500.00]
+        ],
+        fornecedores: [
+            ['ELIANE SEMENTES', 16868200.00], ['J&H SEMENTES', 14078193.25], ['DASOJA SEMENTES', 13899850.00],
+            ['SLC SEMENTES', 11788266.00], ['PROGRESSO / PI', 8009100.00], ['SEEDCORP', 7603360.00],
+            ['CELEIRO SEMENTES', 5692400.00], ['EDELTRAUT PAMPEANA', 5456000.00],
+            ['NIDERA SEMENTES', 4001757.37], ['TERRA DO BRASIL', 3340200.00]
+        ]
+    };
+
+    // ================= HELPERS =================
+    const COR = { venda: '#17875b', compra: '#b3860a' };
+    const fmtBRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 2 });
+    const fmtBRL0 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+    const fmtPct = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+    function fmtCompact(v) {
+        const a = Math.abs(v), s = v < 0 ? '−' : '';
+        if (a >= 1e6) return s + 'R$ ' + (a / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mi';
+        if (a >= 1e3) return s + 'R$ ' + Math.round(a / 1e3).toLocaleString('pt-BR') + ' mil';
+        return s + fmtBRL0.format(a);
+    }
+
+    // tooltip compartilhado (nunca e o unico caminho para o valor: barras tem rotulo direto e ha tabelas)
+    const tip = document.getElementById('viz-tip');
+    function tipShow(x, y, name, val, sub) {
+        tip.replaceChildren();
+        const n = document.createElement('div'); n.className = 't-name'; n.textContent = name;
+        const v = document.createElement('div'); v.className = 't-val'; v.textContent = val;
+        tip.append(n, v);
+        if (sub) { const s = document.createElement('div'); s.className = 't-sub'; s.textContent = sub; tip.append(s); }
+        const pad = 14, w = tip.offsetWidth || 180;
+        tip.style.left = Math.min(x + pad, window.innerWidth - w - 8) + 'px';
+        tip.style.top = Math.max(8, y - 44) + 'px';
+        tip.style.opacity = 1;
+    }
+    function tipHide() { tip.style.opacity = 0; }
+    function hoverable(el, getData) {
+        el.addEventListener('pointermove', e => { const d = getData(); tipShow(e.clientX, e.clientY, d[0], d[1], d[2]); });
+        el.addEventListener('pointerleave', tipHide);
+        el.addEventListener('focus', () => { const r = el.getBoundingClientRect(), d = getData(); tipShow(r.left + r.width / 2, r.top, d[0], d[1], d[2]); });
+        el.addEventListener('blur', tipHide);
+    }
+
+    // ================= KPIs =================
+    const resultadoVC = DADOS.faturamento - DADOS.cmv;
+    const logistica = DADOS.volumeBags != null ? DADOS.volumeBags * DADOS.logisticaPorBag : null;
+    const mesesOperacao = DADOS.custoOperacionalMeses;
+    const custoOperacional = DADOS.custoOperacionalMes * mesesOperacao;
+    const resultadoFinal = logistica != null ? resultadoVC - DADOS.comissoes - logistica - custoOperacional : null;
+    const resultadoSemLog = resultadoVC - DADOS.comissoes - custoOperacional;
+
+    const kpis = [
+        ['Vendas', fmtCompact(DADOS.faturamento), DADOS.pedidos + ' pedidos', 'text-dn-800'],
+        ['Compras do vendido', fmtCompact(DADOS.cmv), fmtPct(DADOS.cmv / DADOS.faturamento * 100) + ' das vendas', 'text-gold-700'],
+        ['Comissões', fmtCompact(DADOS.comissoes), fmtPct(DADOS.comissoes / DADOS.faturamento * 100) + ' das vendas', 'text-gray-700'],
+        logistica != null
+            ? ['Logística', fmtCompact(logistica), 'R$ 200 × ' + DADOS.volumeBags.toLocaleString('pt-BR') + ' bags de soja', 'text-gray-700']
+            : ['Logística', '—', 'R$ 200/bag · aguardando volume', 'text-gray-700'],
+        ['Custo operacional', fmtCompact(custoOperacional), 'R$ 300 mil × ' + mesesOperacao + ' meses (até jul/27)', 'text-gray-700'],
+        resultadoFinal != null
+            ? ['Resultado final', fmtCompact(resultadoFinal), 'margem ' + fmtPct(resultadoFinal / DADOS.faturamento * 100), resultadoFinal >= 0 ? 'text-dn-600' : 'text-red-700']
+            : ['Resultado (sem logística)', fmtCompact(resultadoSemLog), 'logística aguarda volume de bags', resultadoSemLog >= 0 ? 'text-dn-600' : 'text-red-700']
+    ];
+    const kpiRow = document.getElementById('kpi-row');
+    kpis.forEach(([l, v, s, cls], i) => {
+        const d = document.createElement('div');
+        d.className = 'bg-white rounded-xl border border-gray-200 p-4 card-hover shadow-sm fade-in';
+        d.style.animationDelay = (i * .08 + .1) + 's';
+        const lv = document.createElement('p'); lv.className = 'text-[10.5px] text-gray-400 font-bold uppercase tracking-wider'; lv.textContent = l;
+        const vv = document.createElement('p'); vv.className = 'text-xl md:text-2xl font-extrabold mt-1 ' + cls; vv.textContent = v;
+        const sv = document.createElement('p'); sv.className = 'text-[11px] text-gray-400 mt-0.5'; sv.textContent = s;
+        d.append(lv, vv, sv);
+        kpiRow.appendChild(d);
+    });
+
+    // ================= DRE =================
+    const dreRows = [
+        ['Receita de vendas', DADOS.faturamento, 1, ''],
+        ['(−) Compras do vendido', -DADOS.cmv, -DADOS.cmv / DADOS.faturamento, ''],
+        ['(=) Resultado venda − compra', resultadoVC, resultadoVC / DADOS.faturamento, 'sub'],
+        ['(−) Comissões de vendedores', -DADOS.comissoes, -DADOS.comissoes / DADOS.faturamento, ''],
+        logistica != null
+            ? ['(−) Logística (R$ 200 × ' + DADOS.volumeBags.toLocaleString('pt-BR') + ' bags de soja)', -logistica, -logistica / DADOS.faturamento, '']
+            : ['(−) Logística (R$ 200/bag)', null, null, ''],
+        ['(−) Custo operacional (R$ 300 mil × ' + mesesOperacao + ' meses, hoje a jul/27)', -custoOperacional, -custoOperacional / DADOS.faturamento, ''],
+        logistica != null
+            ? ['(=) Resultado final', resultadoFinal, resultadoFinal / DADOS.faturamento, 'finalrow']
+            : ['(=) Resultado antes da logística', resultadoSemLog, resultadoSemLog / DADOS.faturamento, 'finalrow']
+    ];
+    const dreTable = document.getElementById('dre-table');
+    {
+        const thead = document.createElement('thead');
+        const hr = document.createElement('tr');
+        ['Linha', 'Valor', '% vendas'].forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+        thead.appendChild(hr); dreTable.appendChild(thead);
+        const tbody = document.createElement('tbody');
+        dreRows.forEach(([label, val, pct, cls]) => {
+            const tr = document.createElement('tr');
+            if (cls) tr.className = cls + (cls === 'finalrow' && val != null && val < 0 ? ' negrow' : '');
+            const t1 = document.createElement('td'); t1.textContent = label;
+            const t2 = document.createElement('td'); t2.className = 'r';
+            const t3 = document.createElement('td'); t3.className = 'r'; t3.style.color = '#9ca3af';
+            if (val == null) { t2.textContent = 'aguardando volume'; t2.style.color = '#9ca3af'; t3.textContent = '—'; }
+            else { t2.textContent = fmtBRL.format(val); t3.textContent = fmtPct(pct * 100); if (val < 0 && !cls) t2.style.color = '#a03a30'; }
+            tr.append(t1, t2, t3); tbody.appendChild(tr);
+        });
+        dreTable.appendChild(tbody);
+    }
+
+    // ================= COMPRAS DA SAFRA (empilhada) =================
+    {
+        const vendido = DADOS.cmv, estoque = DADOS.comprasSafra - DADOS.cmv;
+        document.getElementById('compras-total').textContent = fmtCompact(DADOS.comprasSafra);
+        document.getElementById('compras-vendido').textContent = fmtCompact(vendido);
+        document.getElementById('compras-estoque').textContent = fmtCompact(estoque);
+        const stack = document.getElementById('stack-compras');
+        [['Já vendido', vendido, COR.venda, '#ffffff'], ['Em estoque', estoque, COR.compra, '#3a2109']].forEach(([name, v, bg, ink]) => {
+            const seg = document.createElement('div');
+            seg.className = 'stack-seg'; seg.tabIndex = 0;
+            seg.style.width = (v / DADOS.comprasSafra * 100) + '%';
+            seg.style.background = bg; seg.style.color = ink;
+            seg.textContent = fmtPct(v / DADOS.comprasSafra * 100);
+            seg.setAttribute('aria-label', name + ': ' + fmtBRL0.format(v));
+            hoverable(seg, () => [name, fmtBRL0.format(v), fmtPct(v / DADOS.comprasSafra * 100) + ' das compras da safra']);
+            stack.appendChild(seg);
+        });
+        const leg = document.getElementById('stack-legend');
+        [['Já vendido', COR.venda], ['Em estoque / a vender', COR.compra]].forEach(([name, c]) => {
+            const s = document.createElement('span');
+            const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = c;
+            s.append(sw, document.createTextNode(name)); leg.appendChild(s);
+        });
+    }
+
+    // ================= FATURAMENTO POR MES (colunas) =================
+    {
+        const rows = DADOS.porMes, H = 220, yMax = 17.5e6, ticks = [0, 5e6, 10e6, 15e6];
+        const chart = document.getElementById('chart-mes');
+        ticks.forEach(t => {
+            const g = document.createElement('div');
+            g.className = 'col-grid-line' + (t === 0 ? ' zero' : '');
+            g.style.bottom = (t / yMax * H) + 'px';
+            const lbl = document.createElement('span'); lbl.className = 'col-tick';
+            lbl.textContent = t === 0 ? '0' : (t / 1e6) + ' mi';
+            g.appendChild(lbl); chart.appendChild(g);
+        });
+        const bandWrap = document.createElement('div');
+        bandWrap.style.cssText = 'display:flex;position:absolute;inset:0;align-items:flex-end';
+        const peak = Math.max(...rows.map(r => r[1]));
+        rows.forEach(([mes, v]) => {
+            const band = document.createElement('div'); band.className = 'col-band'; band.tabIndex = 0;
+            band.setAttribute('aria-label', mes + ': ' + fmtBRL0.format(v));
+            const fill = document.createElement('div'); fill.className = 'col-fill';
+            fill.style.height = Math.max(2, v / yMax * H) + 'px';
+            band.appendChild(fill);
+            if (v === peak) { const p = document.createElement('span'); p.className = 'col-peak'; p.textContent = fmtCompact(v); band.appendChild(p); }
+            hoverable(band, () => [mes, fmtBRL0.format(v), fmtPct(v / DADOS.faturamento * 100) + ' do faturamento']);
+            bandWrap.appendChild(band);
+        });
+        chart.appendChild(bandWrap);
+        const xAxis = document.getElementById('chart-mes-x');
+        rows.forEach(([mes]) => { const x = document.createElement('span'); x.className = 'col-x'; x.textContent = mes; xAxis.appendChild(x); });
+        // tabela-espelho
+        const tbl = document.getElementById('tbl-mes');
+        const thead = document.createElement('thead'); const hr = document.createElement('tr');
+        ['Mês', 'Faturamento'].forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+        thead.appendChild(hr); tbl.appendChild(thead);
+        const tbody = document.createElement('tbody');
+        rows.forEach(([mes, v]) => {
+            const tr = document.createElement('tr');
+            const t1 = document.createElement('td'); t1.textContent = mes;
+            const t2 = document.createElement('td'); t2.className = 'r'; t2.textContent = fmtBRL.format(v);
+            tr.append(t1, t2); tbody.appendChild(tr);
+        });
+        tbl.appendChild(tbody);
+    }
+
+    // ================= CULTURA (tabela venda x compra) =================
+    {
+        const tbl = document.getElementById('tbl-cultura');
+        const thead = document.createElement('thead'); const hr = document.createElement('tr');
+        ['Cultura', 'Venda', 'Compra', 'Resultado', 'Margem'].forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+        thead.appendChild(hr); tbl.appendChild(thead);
+        const tbody = document.createElement('tbody');
+        let sv = 0, sc = 0;
+        DADOS.porCultura.forEach(([nome, venda, compra]) => {
+            sv += venda; sc += compra;
+            const res = venda - compra;
+            const tr = document.createElement('tr');
+            const t1 = document.createElement('td'); t1.textContent = nome;
+            const t2 = document.createElement('td'); t2.className = 'r'; t2.textContent = fmtBRL0.format(venda);
+            const t3 = document.createElement('td'); t3.className = 'r'; t3.textContent = fmtBRL0.format(compra);
+            const t4 = document.createElement('td'); t4.className = 'r'; t4.style.fontWeight = 600; t4.textContent = fmtBRL0.format(res);
+            const t5 = document.createElement('td'); t5.className = 'r'; t5.textContent = fmtPct(res / venda * 100);
+            tr.append(t1, t2, t3, t4, t5); tbody.appendChild(tr);
+        });
+        const tr = document.createElement('tr'); tr.className = 'sub';
+        const vals = ['Total (casado)', fmtBRL0.format(sv), fmtBRL0.format(sc), fmtBRL0.format(sv - sc), fmtPct((sv - sc) / sv * 100)];
+        vals.forEach((v, i) => { const td = document.createElement('td'); if (i > 0) td.className = 'r'; td.textContent = v; tr.appendChild(td); });
+        tbody.appendChild(tr);
+        tbl.appendChild(tbody);
+    }
+
+    // ================= BARRAS HORIZONTAIS =================
+    function barList(elId, rows, cor, totalRef) {
+        const el = document.getElementById(elId);
+        const max = Math.max(...rows.map(r => r[1]));
+        rows.forEach(([nome, v]) => {
+            const row = document.createElement('div'); row.className = 'bar-row'; row.tabIndex = 0;
+            row.setAttribute('aria-label', nome + ': ' + fmtBRL0.format(v));
+            const lbl = document.createElement('span'); lbl.className = 'bar-label'; lbl.textContent = nome; lbl.title = nome;
+            const track = document.createElement('div'); track.className = 'bar-track';
+            const fill = document.createElement('div'); fill.className = 'bar-fill';
+            fill.style.width = (v / max * 100) + '%'; fill.style.background = cor;
+            track.appendChild(fill);
+            const val = document.createElement('span'); val.className = 'bar-value num'; val.textContent = fmtCompact(v);
+            row.append(lbl, track, val);
+            hoverable(row, () => [nome, fmtBRL0.format(v), fmtPct(v / totalRef * 100) + ' do total']);
+            el.appendChild(row);
+        });
+    }
+    barList('chart-clientes', DADOS.clientes, COR.venda, DADOS.faturamento);
+
+    const outrosVend = DADOS.faturamento - DADOS.vendedores.reduce((s, r) => s + r[1], 0);
+    barList('chart-vendedores', [...DADOS.vendedores, ['Outros (' + DADOS.vendedoresOutrosQtd + ')', outrosVend]], COR.venda, DADOS.faturamento);
+
+    barList('chart-uf', DADOS.porUF, COR.venda, DADOS.faturamento);
+    barList('chart-fornecedores', DADOS.fornecedores, COR.compra, DADOS.comprasSafra);
+    </script>
+</body>
+</html>
